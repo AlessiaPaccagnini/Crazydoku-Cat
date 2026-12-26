@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crazydoku Cat</title>
+<meta name="claude:search" content="Crazydoku Cat is a logic puzzle app with three games, Polidoku (sudoku with odd-shaped pieces), classic Tatami and Wild Tatami (Tatami with bent mats), played with animals or with numbers. Three levels (Kitten, Cat, Tiger), hints, checking and endless new puzzles, with the rules under the board.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#d3bfe2">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Crazydoku Cat">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one narrow phone column; the board is the hero, controls sit under the thumb. */
+:root{--paper:#f5eff7;--mat:#eadff1;--given:#d3bfe2;--ink:#33263d;--soft:#6a5a75;--line:#b7a2c6;--accent:#b83f74;--card:#fcf9fd;--bad:#c22a2a;
+--t1:#f6c9a8;--t2:#f3b089;--t3:#d9dde0;--t4:#b9dba0;--t5:#f4e3a1;--t6:#b6d8ea;--display:"Fredoka","Trebuchet MS",sans-serif;--body:"Nunito","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#1e1a22;--mat:#30283a;--given:#46395a;--ink:#eee6f3;--soft:#b3a5bf;--line:#5f5170;--accent:#f28ab5;--card:#27212d;--bad:#ff7b6b;--t1:#6b4a34;--t2:#75452c;--t3:#4a5258;--t4:#3f5c30;--t5:#665a26;--t6:#2f5266}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#1e1a22;--mat:#30283a;--given:#46395a;--ink:#eee6f3;--soft:#b3a5bf;--line:#5f5170;--accent:#f28ab5;--card:#27212d;--bad:#ff7b6b;--t1:#6b4a34;--t2:#75452c;--t3:#4a5258;--t4:#3f5c30;--t5:#665a26;--t6:#2f5266}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+main{max-width:500px;margin:0 auto;padding:18px 16px 40px;display:flex;flex-direction:column;gap:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{display:flex;align-items:center;gap:12px}
+.top svg{width:58px;height:58px;flex:none}
+h1{font-family:var(--display);font-weight:600;font-size:30px;line-height:1.05;margin:0;text-wrap:balance}
+.tag{margin:2px 0 0;color:var(--soft);font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.seg{display:flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:7px 14px;font-weight:700;font-size:15px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.seg.games{width:100%}.seg.games button{flex:1;padding:9px 4px;font-family:var(--display);font-size:16px;white-space:nowrap}
+.seg.games button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.status{font-weight:700;color:var(--soft);font-size:15px;min-height:1.4em}
+.board{--n:6;display:grid;grid-template-columns:repeat(var(--n),1fr);width:min(100%,460px);margin:0 auto;border:3px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--mat);min-height:200px}
+.cell{aspect-ratio:1;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--mat);padding:0;display:grid;place-items:center;
+  font-size:calc(min(88vw,440px)/var(--n)*.58);line-height:1;font-family:var(--display);font-weight:600;position:relative}
+.cell.er{border-right:3px solid var(--ink)}.cell.eb{border-bottom:3px solid var(--ink)}
+.cell.lastc{border-right:0}.cell.lastr{border-bottom:0}
+.cell.given{background:var(--given);cursor:default}
+.cell.sel::after{content:"";position:absolute;inset:2px;border:3px solid var(--accent);border-radius:6px}
+.cell.clash::before,.cell.wrong::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent 0 5px,var(--bad) 5px 7px);opacity:.45}
+.cell span{position:relative}
+.num .cell span{display:grid;place-items:center;width:72%;height:72%;border-radius:50%;font-size:.8em}
+.num .v1 span{background:var(--t1)}.num .v2 span{background:var(--t2)}.num .v3 span{background:var(--t3)}.num .v4 span{background:var(--t4)}.num .v5 span{background:var(--t5)}.num .v6 span{background:var(--t6)}
+.pal{display:flex;gap:6px;justify-content:center}
+.pal button{flex:1;min-width:0;max-width:76px;aspect-ratio:1;border:2px solid var(--ink);border-radius:14px;background:var(--card);font-size:clamp(20px,6.4vw,30px);line-height:1;font-family:var(--display);font-weight:600;box-shadow:0 3px 0 var(--ink);padding:0}
+.pal button:active{transform:translateY(3px);box-shadow:none}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{flex:1;min-width:96px;border:2px solid var(--ink);border-radius:999px;background:var(--card);padding:10px 12px;font-weight:700}
+.acts .main{background:var(--accent);border-color:var(--accent);color:#fff}
+.rules{background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:12px 16px}
+.rules h2{font-family:var(--display);font-size:18px;margin:0 0 6px}
+.rules ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.rules p{margin:8px 0 0;color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <path d="M10 26 L8 6 L26 16 Z M54 26 L56 6 L38 16 Z" fill="#e08a3c"/>
+    <path d="M13 20 L12 11 L21 16 Z M51 20 L52 11 L43 16 Z" fill="#f7c6c0"/>
+    <ellipse cx="32" cy="36" rx="24" ry="21" fill="#e08a3c"/>
+    <path d="M26 16 l2 8 M32 15 v9 M38 16 l-2 8" stroke="#b9621f" stroke-width="2.4" stroke-linecap="round"/>
+    <ellipse cx="32" cy="44" rx="11" ry="9" fill="#fbf3e6"/>
+    <circle cx="22" cy="33" r="5" fill="#fff"/><circle cx="42" cy="33" r="5" fill="#fff"/>
+    <circle cx="24" cy="34" r="2.2" fill="#2a1d33"/><circle cx="40" cy="32" r="2.2" fill="#2a1d33"/>
+    <path d="M29 40 h6 l-3 3.4 Z" fill="#d86a8f"/>
+    <path d="M32 43.4 v2.6 M32 46 q-3 3 -6 0 M32 46 q3 3 6 0" fill="none" stroke="#7a4a1c" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M6 40 h10 M6 46 l10 -2 M58 40 h-10 M58 46 l-10 -2" stroke="#fbf3e6" stroke-width="1.2" stroke-linecap="round"/>
+  </svg>
+  <div>
+    <h1>Crazydoku Cat</h1>
+    <p class="tag" id="tag"></p>
+  </div>
+</header>
+
+<div class="seg games" role="group" aria-label="Game">
+  <button data-game="poli" aria-pressed="true">Polidoku</button>
+  <button data-game="tatami" aria-pressed="false">Tatami</button>
+  <button data-game="wild" aria-pressed="false">Wild Tatami</button>
+</div>
+<div class="bar">
+  <div class="seg" role="group" aria-label="Level">
+    <button data-level="kitten" aria-pressed="true">Kitten</button>
+    <button data-level="cat" aria-pressed="false">Cat</button>
+    <button data-level="tiger" aria-pressed="false">Tiger</button>
+  </div>
+  <div class="seg" role="group" aria-label="Pieces">
+    <button data-mode="animals" aria-pressed="true">Animals</button>
+    <button data-mode="numbers" aria-pressed="false">1 2 3</button>
+  </div>
+</div>
+
+<div id="board" class="board" role="grid" aria-label="Puzzle board"></div>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+<div id="pal" class="pal" aria-label="Pieces to place"></div>
+<div class="acts">
+  <button id="hint">Hint</button>
+  <button id="check">Check</button>
+  <button id="restart">Start over</button>
+  <button id="new" class="main">New puzzle</button>
+</div>
+
+<section class="rules">
+  <h2 id="rules-h">How to play</h2>
+  <ol id="rules-list"></ol>
+  <p><span id="rules-tip"></span> Tap a square, then tap a piece. Striped squares are breaking a rule. <span id="tally"></span></p>
+</section>
+</main>
+<script>
+/*core*/
+const ANIMALS=['🐱','🦊','🐼','🐸','🐰','🦉'];
+// Three games. k = how many different pieces; q = how many times each piece sits in a row or column;
+// adj = "equal pieces never touch"; free = mats of any shape (false: straight mats).
+const GAMES={
+  tatami:{name:'Tatami',adj:true,free:false,levels:{kitten:{N:6,k:3,keep:.5},cat:{N:6,k:3,keep:.3},tiger:{N:8,k:4,keep:.42}}},
+  wild:{name:'Wild Tatami',adj:true,free:true,levels:{kitten:{N:6,k:3,keep:.5},cat:{N:6,k:3,keep:.32},tiger:{N:8,k:4,keep:.45}}},
+  poli:{name:'Polidoku',adj:false,free:true,levels:{kitten:{N:4,k:4,keep:.45},cat:{N:5,k:5,keep:.42},tiger:{N:6,k:6,keep:.4}}}
+};
+function rulesOf(game,N,k){return {N,k,q:N/k,adj:GAMES[game].adj}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+// Cover the N x N floor with straight mats of length k, laid across or down at random.
+function tile(N,k){
+  const g=new Array(N*N).fill(-1);let id=0;
+  (function rec(){
+    const i=g.indexOf(-1);if(i<0)return true;
+    const r=Math.floor(i/N),c=i%N;
+    for(const o of shuffle(['h','v'])){
+      const cells=[];let fits=true;
+      for(let j=0;j<k;j++){const rr=r+(o==='v'?j:0),cc=c+(o==='h'?j:0);
+        if(rr>=N||cc>=N||g[rr*N+cc]!==-1){fits=false;break}cells.push(rr*N+cc)}
+      if(!fits)continue;
+      cells.forEach(x=>g[x]=id);id++;
+      if(rec())return true;
+      id--;cells.forEach(x=>g[x]=-1);
+    }
+    return false;
+  })();
+  return g;
+}
+
+// Cover the floor with mats of k squares of any connected shape (for Wild Tatami and Polidoku).
+function tileFree(N,k){
+  const nb=i=>{const r=Math.floor(i/N),c=i%N,o=[];if(c>0)o.push(i-1);if(c<N-1)o.push(i+1);if(r>0)o.push(i-N);if(r<N-1)o.push(i+N);return o};
+  for(;;){
+    const g=new Array(N*N).fill(-1);let id=0,steps=0;
+    // every empty pocket must still be divisible into mats of k squares
+    const pockets=()=>{const seen=new Uint8Array(N*N);
+      for(let s=0;s<N*N;s++){if(g[s]!==-1||seen[s])continue;let n=0;const st=[s];seen[s]=1;
+        while(st.length){const x=st.pop();n++;for(const y of nb(x))if(g[y]===-1&&!seen[y]){seen[y]=1;st.push(y)}}
+        if(n%k)return false}
+      return true};
+    const rec=()=>{
+      const i=g.indexOf(-1);if(i<0)return true;
+      for(let t=0;t<8;t++){
+        if(++steps>4000)return false;
+        const cells=[i];g[i]=id;
+        while(cells.length<k){const fr=[];
+          for(const c of cells)for(const y of nb(c))if(g[y]===-1&&!fr.includes(y))fr.push(y);
+          if(!fr.length)break;
+          const y=fr[Math.floor(Math.random()*fr.length)];g[y]=id;cells.push(y)}
+        if(cells.length===k&&pockets()){id++;if(rec())return true;id--}
+        cells.forEach(x=>g[x]=-1);
+      }
+      return false};
+    if(rec())return g;
+  }
+}
+
+// May piece x go on square i, given everything else on board v?
+function allowed(R,reg,v,i,x){
+  const N=R.N,r=Math.floor(i/N),c=i%N;
+  if(R.adj){
+    if(c>0&&v[i-1]===x)return false;if(c<N-1&&v[i+1]===x)return false;
+    if(r>0&&v[i-N]===x)return false;if(r<N-1&&v[i+N]===x)return false}
+  let rc=0,cc=0;
+  for(let j=0;j<N;j++){if(j!==c&&v[r*N+j]===x)rc++;if(j!==r&&v[j*N+c]===x)cc++}
+  if(rc>=R.q||cc>=R.q)return false;
+  for(let j=0;j<N*N;j++)if(j!==i&&reg[j]===reg[i]&&v[j]===x)return false;
+  return true;
+}
+
+// Count solutions up to `limit`, always filling the most constrained square first.
+function solve(R,reg,start,limit,random){
+  const N=R.N,k=R.k,v=start.slice();let found=0,first=null,nodes=0,gaveUp=false;
+  (function rec(){
+    if(++nodes>120000){gaveUp=true;return}
+    let best=-1,bestC=null;
+    for(let i=0;i<N*N;i++){if(v[i])continue;
+      const c=[];for(let x=1;x<=k;x++)if(allowed(R,reg,v,i,x))c.push(x);
+      if(!c.length)return;
+      if(best<0||c.length<bestC.length){best=i;bestC=c;if(c.length===1)break}}
+    if(best<0){found++;if(!first)first=v.slice();return}
+    if(random)shuffle(bestC);
+    for(const x of bestC){v[best]=x;rec();v[best]=0;if(found>=limit||gaveUp)return}
+  })();
+  return {count:gaveUp?-1:found,first};
+}
+
+function makePuzzle(game,level){
+  const G=GAMES[game],{N,k,keep}=G.levels[level],R=rulesOf(game,N,k);
+  for(;;){
+    const reg=G.free?tileFree(N,k):tile(N,k);
+    const s=solve(R,reg,new Array(N*N).fill(0),1,true);
+    if(s.count!==1)continue;
+    const sol=s.first,clues=sol.slice();let left=N*N;const target=Math.round(N*N*keep);
+    for(const i of shuffle([...Array(N*N).keys()])){
+      if(left<=target)break;
+      const was=clues[i];clues[i]=0;
+      if(solve(R,reg,clues,2,false).count===1)left--;else clues[i]=was;
+    }
+    return {game,level,N,k,reg,sol,given:clues.map(x=>x>0),val:clues.slice()};
+  }
+}
+function clashes(g){const out=[],R=rulesOf(g.game,g.N,g.k);
+  for(let i=0;i<g.N*g.N;i++)out.push(g.val[i]>0&&!allowed(R,g.reg,g.val,i,g.val[i]));
+  return out}
+/*endcore*/
+
+const TEXT={
+  poli:{tag:'Odd-shaped pieces, one of everything. A sudoku gone crazy.',h:'How to play Polidoku',
+    rules:n=>[`Every row holds each of the ${n} animals (or numbers 1 to ${n}) exactly once.`,
+      'Every column holds each of them exactly once.',
+      'Every piece (the thick outlines, any shape) holds each of them exactly once.'],
+    tip:'Kitten is a 4 by 4 board, Cat 5 by 5, Tiger 6 by 6.',win:'Purr-fect! Every piece is complete. Tap New puzzle for another.',busy:'Cutting out the pieces…'},
+  tatami:{tag:'The classic: straight mats. No squabbling neighbours.',h:'How to play Tatami',
+    rules:(n,k)=>[`Each mat (the thick outlines, a straight strip of ${k} squares) holds each of the ${k} animals (or numbers 1 to ${k}) exactly once.`,
+      'Every row and every column holds each of them exactly twice.',
+      'Two of the same never touch side by side or one above the other. Corner to corner is fine.'],
+    tip:'Kitten and Cat use 3 pieces on a 6 by 6 board, Tiger uses 4 on 8 by 8.',win:'Purr-fect! Every mat is happy. Tap New puzzle for another.',busy:'Laying out the mats…'},
+  wild:{tag:'Tatami with bent mats. No squabbling neighbours.',h:'How to play Wild Tatami',
+    rules:(n,k)=>[`Each mat (the thick outlines, any shape) holds each of the ${k} animals (or numbers 1 to ${k}) exactly once.`,
+      'Every row and every column holds each of them exactly twice.',
+      'Two of the same never touch side by side or one above the other. Corner to corner is fine.'],
+    tip:'Kitten and Cat use 3 pieces on a 6 by 6 board, Tiger uses 4 on 8 by 8.',win:'Purr-fect! Every mat is happy. Tap New puzzle for another.',busy:'Laying out the wild mats…'}
+};
+const KEY='crazydoku-cat-v1',$=id=>document.getElementById(id);
+let boards={},cur='poli',g=null,mode='animals',sel=-1,wrong=new Set(),solved=0;
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify({boards,cur,mode,solved}))}catch(e){}}
+function piece(x){return mode==='animals'?ANIMALS[x-1]:String(x)}
+
+function draw(){
+  const b=$('board'),{N,reg,val,given}=g,bad=clashes(g),T=TEXT[g.game];
+  b.style.setProperty('--n',N);b.classList.toggle('num',mode==='numbers');
+  let h='';
+  for(let i=0;i<N*N;i++){
+    const r=Math.floor(i/N),c=i%N,cls=['cell'];
+    if(c===N-1)cls.push('lastc');else if(reg[i+1]!==reg[i])cls.push('er');
+    if(r===N-1)cls.push('lastr');else if(reg[i+N]!==reg[i])cls.push('eb');
+    if(given[i])cls.push('given');if(i===sel)cls.push('sel');
+    if(bad[i])cls.push('clash');if(wrong.has(i))cls.push('wrong');
+    if(val[i])cls.push('v'+val[i]);
+    const name=val[i]?piece(val[i]):'empty';
+    h+=`<button class="${cls.join(' ')}" data-i="${i}" aria-label="Row ${r+1}, column ${c+1}: ${name}${given[i]?', fixed':''}"><span>${val[i]?piece(val[i]):''}</span></button>`;
+  }
+  b.innerHTML=h;
+  let p='';
+  for(let x=1;x<=g.k;x++)p+=`<button data-x="${x}" aria-label="Place ${piece(x)}">${piece(x)}</button>`;
+  p+='<button data-x="0" aria-label="Clear the square">⌫</button>';
+  $('pal').innerHTML=p;
+  const empty=val.filter(x=>!x).length,done=empty===0&&!bad.includes(true);
+  $('status').textContent=done?T.win:
+    wrong.size?`${wrong.size} ${wrong.size===1?'square does':'squares do'} not match. They are striped.`:
+    empty?`${empty} ${empty===1?'square':'squares'} to go`:'Full board, but a rule is broken somewhere.';
+  document.querySelectorAll('[data-game]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.game===g.game));
+  document.querySelectorAll('[data-level]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.level===g.level));
+  document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===mode));
+  $('tag').textContent=T.tag;$('rules-h').textContent=T.h;
+  $('rules-list').innerHTML=T.rules(g.N,g.k).map(x=>`<li>${x}</li>`).join('');
+  $('rules-tip').textContent=T.tip;
+  $('tally').textContent=solved?`Puzzles solved on this phone: ${solved}.`:'';
+  return done;
+}
+function place(i,x){
+  if(i<0||g.given[i])return;
+  g.val[i]=x;wrong.clear();
+  const done=draw();
+  if(done&&!g.won){g.won=true;solved++;draw()}
+  save();
+}
+function fresh(game,level){$('status').textContent=TEXT[game].busy;
+  setTimeout(()=>{g=boards[game]=makePuzzle(game,level);cur=game;sel=-1;wrong.clear();draw();save()},20)}
+function show(game){if(boards[game]){cur=game;g=boards[game];sel=-1;wrong.clear();draw();save()}else fresh(game,'kitten')}
+
+$('board').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;
+  const i=+c.dataset.i;sel=g.given[i]?-1:i;draw()});
+$('pal').addEventListener('click',e=>{const b=e.target.closest('button');if(b)place(sel,+b.dataset.x)});
+document.querySelectorAll('[data-game]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.game)));
+document.querySelectorAll('[data-level]').forEach(b=>b.addEventListener('click',()=>fresh(g.game,b.dataset.level)));
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;draw();save()}));
+$('new').addEventListener('click',()=>fresh(g.game,g.level));
+$('restart').addEventListener('click',()=>{g.val=g.val.map((x,i)=>g.given[i]?x:0);g.won=false;wrong.clear();draw();save()});
+$('check').addEventListener('click',()=>{wrong=new Set();g.val.forEach((x,i)=>{if(x&&x!==g.sol[i])wrong.add(i)});
+  draw();if(!wrong.size&&g.val.includes(0))$('status').textContent='All good so far. Keep going!'});
+$('hint').addEventListener('click',()=>{
+  let pool=[];g.val.forEach((x,i)=>{if(x!==g.sol[i])pool.push(i)});
+  if(!pool.length)return;
+  const i=pool.includes(sel)?sel:pool[Math.floor(Math.random()*pool.length)];
+  sel=i;place(i,g.sol[i])});
+addEventListener('keydown',e=>{if(sel<0)return;const N=g.N;
+  if(/^[1-9]$/.test(e.key)&&+e.key<=g.k)place(sel,+e.key);
+  else if(e.key==='Backspace'||e.key==='Delete'||e.key==='0')place(sel,0);
+  else{const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-N,ArrowDown:N}[e.key];if(!d)return;
+    const n=sel+d;if(n<0||n>=N*N||(Math.abs(d)===1&&Math.floor(n/N)!==Math.floor(sel/N)))return;
+    e.preventDefault();sel=n;draw()}});
+
+(function start(){
+  let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(s&&s.boards){for(const k in s.boards){const b=s.boards[k];if(GAMES[k]&&b&&b.reg&&GAMES[k].levels[b.level])boards[k]=b}
+    mode=s.mode||'animals';solved=s.solved||0;if(boards[s.cur])cur=s.cur}
+  if(boards[cur])g=boards[cur];else g=boards[cur]=makePuzzle(cur,'kitten');
+  draw();
+})();
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+</body>
+</html>
