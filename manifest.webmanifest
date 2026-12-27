@@ -2,7 +2,7 @@
  "id": "./",
  "name": "Crazydoku Cat",
  "short_name": "Crazydoku",
- "description": "Polidoku, Tatami and Wild Tatami with animals or numbers.",
+ "description": "Sudoku, Polidoku, Tatami and Wild Tatami with animals or numbers.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

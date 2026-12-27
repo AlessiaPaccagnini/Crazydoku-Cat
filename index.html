@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crazydoku Cat</title>
-<meta name="claude:search" content="Crazydoku Cat is a logic puzzle app with three games, Polidoku (regions of different sizes, also known as Suguru or Tectonic), classic Tatami and Wild Tatami (Tatami with bent mats), played with animals or with numbers. Three levels (Kitten, Cat, Tiger), hints, checking and endless new puzzles, with the rules under the board.">
+<meta name="claude:search" content="Crazydoku Cat is a logic puzzle app with four games, classic Sudoku, Polidoku (regions of different sizes, also known as Suguru or Tectonic), classic Tatami and Wild Tatami (Tatami with bent mats), played with animals or with numbers. Three levels (Kitten, Cat, Tiger), hints, checking and endless new puzzles, with the rules under the board.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#d3bfe2">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -16,9 +16,9 @@
 <style>
 /* Layout idea: one narrow phone column; the board is the hero, controls sit under the thumb. */
 :root{--paper:#f5eff7;--mat:#eadff1;--given:#d3bfe2;--ink:#33263d;--soft:#6a5a75;--line:#b7a2c6;--accent:#b83f74;--card:#fcf9fd;--bad:#c22a2a;
---t1:#f6c9a8;--t2:#f3b089;--t3:#d9dde0;--t4:#b9dba0;--t5:#f4e3a1;--t6:#b6d8ea;--display:"Fredoka","Trebuchet MS",sans-serif;--body:"Nunito","Segoe UI",system-ui,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#1e1a22;--mat:#30283a;--given:#46395a;--ink:#eee6f3;--soft:#b3a5bf;--line:#5f5170;--accent:#f28ab5;--card:#27212d;--bad:#ff7b6b;--t1:#6b4a34;--t2:#75452c;--t3:#4a5258;--t4:#3f5c30;--t5:#665a26;--t6:#2f5266}}
-:root[data-theme="dark"]{color-scheme:dark;--paper:#1e1a22;--mat:#30283a;--given:#46395a;--ink:#eee6f3;--soft:#b3a5bf;--line:#5f5170;--accent:#f28ab5;--card:#27212d;--bad:#ff7b6b;--t1:#6b4a34;--t2:#75452c;--t3:#4a5258;--t4:#3f5c30;--t5:#665a26;--t6:#2f5266}
+--t1:#f6c9a8;--t2:#f3b089;--t3:#d9dde0;--t4:#b9dba0;--t5:#f4e3a1;--t6:#b6d8ea;--t7:#e3c4ee;--t8:#f2b8c6;--t9:#bfe6d9;--display:"Fredoka","Trebuchet MS",sans-serif;--body:"Nunito","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#1e1a22;--mat:#30283a;--given:#46395a;--ink:#eee6f3;--soft:#b3a5bf;--line:#5f5170;--accent:#f28ab5;--card:#27212d;--bad:#ff7b6b;--t1:#6b4a34;--t2:#75452c;--t3:#4a5258;--t4:#3f5c30;--t5:#665a26;--t6:#2f5266;--t7:#5a3a6b;--t8:#6b3345;--t9:#2c5a4c}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#1e1a22;--mat:#30283a;--given:#46395a;--ink:#eee6f3;--soft:#b3a5bf;--line:#5f5170;--accent:#f28ab5;--card:#27212d;--bad:#ff7b6b;--t1:#6b4a34;--t2:#75452c;--t3:#4a5258;--t4:#3f5c30;--t5:#665a26;--t6:#2f5266;--t7:#5a3a6b;--t8:#6b3345;--t9:#2c5a4c}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
 main{max-width:500px;margin:0 auto;padding:18px 16px 40px;display:flex;flex-direction:column;gap:16px}
@@ -33,7 +33,7 @@ h1{font-family:var(--display);font-weight:600;font-size:30px;line-height:1.05;ma
 .seg{display:flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--card)}
 .seg button{border:0;background:none;padding:7px 14px;font-weight:700;font-size:15px}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
-.seg.games{width:100%}.seg.games button{flex:1;padding:9px 4px;font-family:var(--display);font-size:16px;white-space:nowrap}
+.seg.games{width:100%;display:grid;grid-template-columns:1fr 1fr;border-radius:18px}.seg.games button{flex:1;padding:9px 4px;font-family:var(--display);font-size:16px;white-space:nowrap}
 .seg.games button[aria-pressed="true"]{background:var(--accent);color:#fff}
 .status{font-weight:700;color:var(--soft);font-size:15px;min-height:1.4em}
 .board{--n:6;display:grid;grid-template-columns:repeat(var(--n),1fr);width:min(100%,460px);margin:0 auto;border:3px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--mat);min-height:200px}
@@ -46,9 +46,10 @@ h1{font-family:var(--display);font-weight:600;font-size:30px;line-height:1.05;ma
 .cell.clash::before,.cell.wrong::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent 0 5px,var(--bad) 5px 7px);opacity:.45}
 .cell span{position:relative}
 .num .cell span{display:grid;place-items:center;width:72%;height:72%;border-radius:50%;font-size:.8em}
-.num .v1 span{background:var(--t1)}.num .v2 span{background:var(--t2)}.num .v3 span{background:var(--t3)}.num .v4 span{background:var(--t4)}.num .v5 span{background:var(--t5)}.num .v6 span{background:var(--t6)}
+.num .v1 span{background:var(--t1)}.num .v2 span{background:var(--t2)}.num .v3 span{background:var(--t3)}.num .v4 span{background:var(--t4)}.num .v5 span{background:var(--t5)}.num .v6 span{background:var(--t6)}.num .v7 span{background:var(--t7)}.num .v8 span{background:var(--t8)}.num .v9 span{background:var(--t9)}
 .pal{display:flex;gap:6px;justify-content:center}
 .pal button{flex:1;min-width:0;max-width:76px;aspect-ratio:1;border:2px solid var(--ink);border-radius:14px;background:var(--card);font-size:clamp(20px,6.4vw,30px);line-height:1;font-family:var(--display);font-weight:600;box-shadow:0 3px 0 var(--ink);padding:0}
+.pal.many{display:grid;grid-template-columns:repeat(5,1fr)}.pal.many button{max-width:none;aspect-ratio:auto;height:50px}
 .pal button:active{transform:translateY(3px);box-shadow:none}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 .acts button{flex:1;min-width:96px;border:2px solid var(--ink);border-radius:999px;background:var(--card);padding:10px 12px;font-weight:700}
@@ -82,6 +83,7 @@ h1{font-family:var(--display);font-weight:600;font-size:30px;line-height:1.05;ma
 
 <div class="seg games" role="group" aria-label="Game">
   <button data-game="poli" aria-pressed="true">Polidoku</button>
+  <button data-game="sudoku" aria-pressed="false">Sudoku</button>
   <button data-game="tatami" aria-pressed="false">Tatami</button>
   <button data-game="wild" aria-pressed="false">Wild Tatami</button>
 </div>
@@ -115,16 +117,19 @@ h1{font-family:var(--display);font-weight:600;font-size:30px;line-height:1.05;ma
 </main>
 <script>
 /*core*/
-const ANIMALS=['🐱','🦊','🐼','🐸','🐰','🦉'];
+const ANIMALS=['🐱','🦊','🐼','🐸','🐰','🦉','🐨','🦁','🐷'];
 // Three games. k = how many different pieces; q = how many times each piece sits in a row or column;
 // adj = "equal pieces never touch"; free = mats of any shape (false: straight mats).
 const GAMES={
   tatami:{name:'Tatami',adj:true,free:false,levels:{kitten:{N:6,k:3,keep:.5},cat:{N:6,k:3,keep:.3},tiger:{N:8,k:4,keep:.42}}},
   wild:{name:'Wild Tatami',adj:true,free:true,levels:{kitten:{N:6,k:3,keep:.5},cat:{N:6,k:3,keep:.32},tiger:{N:8,k:4,keep:.45}}},
+  // Classic sudoku: boxes of bw by bh squares; every row, column and box holds each piece once.
+  sudoku:{name:'Sudoku',adj:false,boxes:true,levels:{kitten:{N:4,k:4,bw:2,bh:2,keep:.45},cat:{N:6,k:6,bw:3,bh:2,keep:.4},tiger:{N:9,k:9,bw:3,bh:3,keep:.38}}},
   // Polidoku: regions of 1 to 5 squares; a region of K squares holds 1..K; equal pieces never touch, not even at a corner.
   poli:{name:'Polidoku',poli:true,levels:{kitten:{N:5,k:5,keep:.4},cat:{N:6,k:5,keep:.3},tiger:{N:7,k:5,keep:.24}}}
 };
 function rulesOf(game,N,k,reg){const R={N,k,q:N/k,adj:GAMES[game].adj,poli:!!GAMES[game].poli};
+  R.cells={};reg.forEach((r,i)=>(R.cells[r]=R.cells[r]||[]).push(i));
   if(R.poli){R.size={};reg.forEach(r=>R.size[r]=(R.size[r]||0)+1)}return R}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
@@ -198,7 +203,7 @@ function allowed(R,reg,v,i,x){
     if(x>R.size[reg[i]])return false;
     for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const rr=r+dr,cc=c+dc;
       if(rr>=0&&rr<N&&cc>=0&&cc<N&&v[rr*N+cc]===x)return false}
-    for(let j=0;j<N*N;j++)if(j!==i&&reg[j]===reg[i]&&v[j]===x)return false;
+    for(const j of R.cells[reg[i]])if(j!==i&&v[j]===x)return false;
     return true}
   if(R.adj){
     if(c>0&&v[i-1]===x)return false;if(c<N-1&&v[i+1]===x)return false;
@@ -206,7 +211,7 @@ function allowed(R,reg,v,i,x){
   let rc=0,cc=0;
   for(let j=0;j<N;j++){if(j!==c&&v[r*N+j]===x)rc++;if(j!==r&&v[j*N+c]===x)cc++}
   if(rc>=R.q||cc>=R.q)return false;
-  for(let j=0;j<N*N;j++)if(j!==i&&reg[j]===reg[i]&&v[j]===x)return false;
+  for(const j of R.cells[reg[i]])if(j!==i&&v[j]===x)return false;
   return true;
 }
 
@@ -228,10 +233,10 @@ function solve(R,reg,start,limit,random,cap){
 }
 
 function makePuzzle(game,level){
-  const G=GAMES[game],{N,k,keep}=G.levels[level];
+  const G=GAMES[game],{N,k,keep,bw,bh}=G.levels[level];
   for(;;){
-    const reg=G.poli?tilePoli(N):G.free?tileFree(N,k):tile(N,k),R=rulesOf(game,N,k,reg);
-    const cap=G.poli?2500:0,s=solve(R,reg,new Array(N*N).fill(0),1,true,cap);
+    const reg=G.boxes?Array.from({length:N*N},(_,i)=>Math.floor(Math.floor(i/N)/bh)*(N/bw)+Math.floor(i%N/bw)):G.poli?tilePoli(N):G.free?tileFree(N,k):tile(N,k),R=rulesOf(game,N,k,reg);
+    const cap=G.poli?2500:G.boxes?4000:0,s=solve(R,reg,new Array(N*N).fill(0),1,true,cap);
     if(s.count!==1)continue;
     const sol=s.first,clues=sol.slice();let left=N*N;const target=Math.round(N*N*keep);
     for(const i of shuffle([...Array(N*N).keys()])){
@@ -254,6 +259,11 @@ const TEXT={
       'Two of the same never touch, not side by side, not one above the other and not corner to corner.',
       'Rows and columns do not matter here: only the regions and the eight squares around each one.'],
     tip:'Start from the smallest regions. Kitten is a 5 by 5 board, Cat 6 by 6, Tiger 7 by 7.',win:'Purr-fect! Every region is complete. Tap New puzzle for another.',busy:'Cutting out the regions…'},
+  sudoku:{tag:'The classic: every row, column and box, one of each.',h:'How to play Sudoku',
+    rules:n=>[`Every row holds each of the ${n} animals (or numbers 1 to ${n}) exactly once.`,
+      'Every column holds each of them exactly once.',
+      'Every box (the thick outlines) holds each of them exactly once.'],
+    tip:'Kitten is a 4 by 4 board, Cat 6 by 6, Tiger the classic 9 by 9.',win:'Purr-fect! Every row, column and box is complete. Tap New puzzle for another.',busy:'Drawing the boxes…'},
   tatami:{tag:'The classic: straight mats. No squabbling neighbours.',h:'How to play Tatami',
     rules:(n,k)=>[`Each mat (the thick outlines, a straight strip of ${k} squares) holds each of the ${k} animals (or numbers 1 to ${k}) exactly once.`,
       'Every row and every column holds each of them exactly twice.',
@@ -289,7 +299,7 @@ function draw(){
   let p='';
   for(let x=1;x<=g.k;x++)p+=`<button data-x="${x}" aria-label="Place ${piece(x)}">${piece(x)}</button>`;
   p+='<button data-x="0" aria-label="Clear the square">⌫</button>';
-  $('pal').innerHTML=p;
+  $('pal').innerHTML=p;$('pal').classList.toggle('many',g.k>6);
   const empty=val.filter(x=>!x).length,done=empty===0&&!bad.includes(true);
   $('status').textContent=done?T.win:
     wrong.size?`${wrong.size} ${wrong.size===1?'square does':'squares do'} not match. They are striped.`:
