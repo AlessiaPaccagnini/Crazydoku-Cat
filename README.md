@@ -1,6 +1,6 @@
 # Crazydoku Cat
 
-Three logic puzzles in one small app, played with animals or with numbers: **Polidoku** (a sudoku with odd-shaped pieces), classic **Tatami** and **Wild Tatami** (Tatami with bent mats). Three levels, hints, checking, endless new puzzles. One page, works offline after the first visit.
+Three logic puzzles in one small app, played with animals or with numbers: **Polidoku** (regions of different sizes filled with 1 to K, same numbers never touching), classic **Tatami** and **Wild Tatami** (Tatami with bent mats). Three levels, hints, checking, endless new puzzles. One page, works offline after the first visit.
 
 ## Put it online
 

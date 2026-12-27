@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crazydoku Cat</title>
-<meta name="claude:search" content="Crazydoku Cat is a logic puzzle app with three games, Polidoku (sudoku with odd-shaped pieces), classic Tatami and Wild Tatami (Tatami with bent mats), played with animals or with numbers. Three levels (Kitten, Cat, Tiger), hints, checking and endless new puzzles, with the rules under the board.">
+<meta name="claude:search" content="Crazydoku Cat is a logic puzzle app with three games, Polidoku (regions of different sizes, also known as Suguru or Tectonic), classic Tatami and Wild Tatami (Tatami with bent mats), played with animals or with numbers. Three levels (Kitten, Cat, Tiger), hints, checking and endless new puzzles, with the rules under the board.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#d3bfe2">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -121,9 +121,11 @@ const ANIMALS=['🐱','🦊','🐼','🐸','🐰','🦉'];
 const GAMES={
   tatami:{name:'Tatami',adj:true,free:false,levels:{kitten:{N:6,k:3,keep:.5},cat:{N:6,k:3,keep:.3},tiger:{N:8,k:4,keep:.42}}},
   wild:{name:'Wild Tatami',adj:true,free:true,levels:{kitten:{N:6,k:3,keep:.5},cat:{N:6,k:3,keep:.32},tiger:{N:8,k:4,keep:.45}}},
-  poli:{name:'Polidoku',adj:false,free:true,levels:{kitten:{N:4,k:4,keep:.45},cat:{N:5,k:5,keep:.42},tiger:{N:6,k:6,keep:.4}}}
+  // Polidoku: regions of 1 to 5 squares; a region of K squares holds 1..K; equal pieces never touch, not even at a corner.
+  poli:{name:'Polidoku',poli:true,levels:{kitten:{N:5,k:5,keep:.4},cat:{N:6,k:5,keep:.3},tiger:{N:7,k:5,keep:.24}}}
 };
-function rulesOf(game,N,k){return {N,k,q:N/k,adj:GAMES[game].adj}}
+function rulesOf(game,N,k,reg){const R={N,k,q:N/k,adj:GAMES[game].adj,poli:!!GAMES[game].poli};
+  if(R.poli){R.size={};reg.forEach(r=>R.size[r]=(R.size[r]||0)+1)}return R}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
 // Cover the N x N floor with straight mats of length k, laid across or down at random.
@@ -174,9 +176,30 @@ function tileFree(N,k){
   }
 }
 
+// Cover the floor with regions of 1 to 5 squares (mostly 3 to 5), for Polidoku.
+function tilePoli(N){
+  const nb=i=>{const r=Math.floor(i/N),c=i%N,o=[];if(c>0)o.push(i-1);if(c<N-1)o.push(i+1);if(r>0)o.push(i-N);if(r<N-1)o.push(i+N);return o};
+  const g=new Array(N*N).fill(-1);let id=0;
+  for(const i of shuffle([...Array(N*N).keys()])){if(g[i]!==-1)continue;
+    const u=Math.random(),want=u<.08?2:u<.3?3:u<.62?4:5,cells=[i];g[i]=id;
+    while(cells.length<want){const fr=[];for(const c of cells)for(const y of nb(c))if(g[y]===-1&&!fr.includes(y))fr.push(y);
+      if(!fr.length)break;const y=fr[Math.floor(Math.random()*fr.length)];g[y]=id;cells.push(y)}
+    id++}
+  // a lonely single square joins a neighbouring region when that region has room (a few singles may stay)
+  const size={};g.forEach(r=>size[r]=(size[r]||0)+1);
+  g.forEach((r,i)=>{if(size[r]!==1)return;const t=shuffle(nb(i)).find(y=>size[g[y]]<5&&size[g[y]]>1);
+    if(t!==undefined&&Math.random()<.8){size[g[t]]++;size[r]=0;g[i]=g[t]}});
+  return g}
+
 // May piece x go on square i, given everything else on board v?
 function allowed(R,reg,v,i,x){
   const N=R.N,r=Math.floor(i/N),c=i%N;
+  if(R.poli){
+    if(x>R.size[reg[i]])return false;
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const rr=r+dr,cc=c+dc;
+      if(rr>=0&&rr<N&&cc>=0&&cc<N&&v[rr*N+cc]===x)return false}
+    for(let j=0;j<N*N;j++)if(j!==i&&reg[j]===reg[i]&&v[j]===x)return false;
+    return true}
   if(R.adj){
     if(c>0&&v[i-1]===x)return false;if(c<N-1&&v[i+1]===x)return false;
     if(r>0&&v[i-N]===x)return false;if(r<N-1&&v[i+N]===x)return false}
@@ -188,13 +211,13 @@ function allowed(R,reg,v,i,x){
 }
 
 // Count solutions up to `limit`, always filling the most constrained square first.
-function solve(R,reg,start,limit,random){
+function solve(R,reg,start,limit,random,cap){
   const N=R.N,k=R.k,v=start.slice();let found=0,first=null,nodes=0,gaveUp=false;
   (function rec(){
-    if(++nodes>120000){gaveUp=true;return}
+    if(++nodes>(cap||120000)){gaveUp=true;return}
     let best=-1,bestC=null;
     for(let i=0;i<N*N;i++){if(v[i])continue;
-      const c=[];for(let x=1;x<=k;x++)if(allowed(R,reg,v,i,x))c.push(x);
+      const c=[],top=R.poli?R.size[reg[i]]:k;for(let x=1;x<=top;x++)if(allowed(R,reg,v,i,x))c.push(x);
       if(!c.length)return;
       if(best<0||c.length<bestC.length){best=i;bestC=c;if(c.length===1)break}}
     if(best<0){found++;if(!first)first=v.slice();return}
@@ -205,31 +228,32 @@ function solve(R,reg,start,limit,random){
 }
 
 function makePuzzle(game,level){
-  const G=GAMES[game],{N,k,keep}=G.levels[level],R=rulesOf(game,N,k);
+  const G=GAMES[game],{N,k,keep}=G.levels[level];
   for(;;){
-    const reg=G.free?tileFree(N,k):tile(N,k);
-    const s=solve(R,reg,new Array(N*N).fill(0),1,true);
+    const reg=G.poli?tilePoli(N):G.free?tileFree(N,k):tile(N,k),R=rulesOf(game,N,k,reg);
+    const cap=G.poli?2500:0,s=solve(R,reg,new Array(N*N).fill(0),1,true,cap);
     if(s.count!==1)continue;
     const sol=s.first,clues=sol.slice();let left=N*N;const target=Math.round(N*N*keep);
     for(const i of shuffle([...Array(N*N).keys()])){
       if(left<=target)break;
       const was=clues[i];clues[i]=0;
-      if(solve(R,reg,clues,2,false).count===1)left--;else clues[i]=was;
+      if(solve(R,reg,clues,2,false,cap).count===1)left--;else clues[i]=was;
     }
-    return {game,level,N,k,reg,sol,given:clues.map(x=>x>0),val:clues.slice()};
+    return {game,level,N,k,reg,sol,given:clues.map(x=>x>0),val:clues.slice(),ver:2};
   }
 }
-function clashes(g){const out=[],R=rulesOf(g.game,g.N,g.k);
+function clashes(g){const out=[],R=rulesOf(g.game,g.N,g.k,g.reg);
   for(let i=0;i<g.N*g.N;i++)out.push(g.val[i]>0&&!allowed(R,g.reg,g.val,i,g.val[i]));
   return out}
 /*endcore*/
 
 const TEXT={
-  poli:{tag:'Odd-shaped pieces, one of everything. A sudoku gone crazy.',h:'How to play Polidoku',
-    rules:n=>[`Every row holds each of the ${n} animals (or numbers 1 to ${n}) exactly once.`,
-      'Every column holds each of them exactly once.',
-      'Every piece (the thick outlines, any shape) holds each of them exactly once.'],
-    tip:'Kitten is a 4 by 4 board, Cat 5 by 5, Tiger 6 by 6.',win:'Purr-fect! Every piece is complete. Tap New puzzle for another.',busy:'Cutting out the pieces…'},
+  poli:{tag:'Regions of every size. Same pieces never touch, not even at a corner.',h:'How to play Polidoku',
+    rules:()=>['Each region (the thick outlines) of K squares holds the numbers 1 to K, each exactly once: a region of 4 squares holds 1, 2, 3 and 4, and a single square holds 1.',
+      'With animals, count them in the order of the buttons: 🐱 is 1, 🦊 is 2, 🐼 is 3, 🐸 is 4, 🐰 is 5.',
+      'Two of the same never touch, not side by side, not one above the other and not corner to corner.',
+      'Rows and columns do not matter here: only the regions and the eight squares around each one.'],
+    tip:'Start from the smallest regions. Kitten is a 5 by 5 board, Cat 6 by 6, Tiger 7 by 7.',win:'Purr-fect! Every region is complete. Tap New puzzle for another.',busy:'Cutting out the regions…'},
   tatami:{tag:'The classic: straight mats. No squabbling neighbours.',h:'How to play Tatami',
     rules:(n,k)=>[`Each mat (the thick outlines, a straight strip of ${k} squares) holds each of the ${k} animals (or numbers 1 to ${k}) exactly once.`,
       'Every row and every column holds each of them exactly twice.',
@@ -314,7 +338,7 @@ addEventListener('keydown',e=>{if(sel<0)return;const N=g.N;
 
 (function start(){
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-  if(s&&s.boards){for(const k in s.boards){const b=s.boards[k];if(GAMES[k]&&b&&b.reg&&GAMES[k].levels[b.level])boards[k]=b}
+  if(s&&s.boards){for(const k in s.boards){const b=s.boards[k];if(GAMES[k]&&b&&b.reg&&GAMES[k].levels[b.level]&&b.ver===2)boards[k]=b}
     mode=s.mode||'animals';solved=s.solved||0;if(boards[s.cur])cur=s.cur}
   if(boards[cur])g=boards[cur];else g=boards[cur]=makePuzzle(cur,'kitten');
   draw();
